@@ -40,6 +40,12 @@ Create pull request for changes and merge into `main` branch.  run `npm version 
 
 ## Release Notes
 
+### 2.9.0
+
+* address search uses AIS at `https://api-prod.phila.gov/ais/v1`
+* **before upgrading, apps must set `gatewayClientId` in their config**
+* with `agoTokenNeeded: true`, the ArcGIS token is now added only to data sources with `dependent: 'agoToken'`
+
 ### 2.8.2
 
 * upgrades Cyclomedia's StreetSmart API from v25.8 to v26.4, and reads the camera position from its new location (`viewer.props.recording.xyz`)
