@@ -50,7 +50,8 @@ export const useDataStore = defineStore('DataStore', {
 
         const dataConfig = $config.dataSources[source];
         const params = dataConfig.options.params;
-        if ($config.agoTokenNeeded) {
+        // only sources that declare the token as their dependent get it
+        if ($config.agoTokenNeeded && dataConfig.dependent === 'agoToken') {
           params.token = this.agoToken.token;
         };
 
