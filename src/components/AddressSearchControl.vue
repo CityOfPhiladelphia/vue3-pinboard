@@ -6,8 +6,10 @@ import { useMainStore } from '../stores/MainStore.js';
 // import { useDataStore } from '../stores/DataStore.js';
 import { useConfigStore } from '../stores/ConfigStore.js';
 import { useRoute, useRouter } from 'vue-router';
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import trackEvent from '../util/track-event.js';
+import { useAddressSuggestions } from '../composables/useAddressSuggestions.js';
+import * as bulmaToast from 'bulma-toast';
 
 import { useI18n } from 'vue-i18n';
 const { t } = useI18n();
@@ -21,7 +23,7 @@ const MainStore = useMainStore();
 const router = useRouter();
 const route = useRoute();
 
-defineProps({
+const props = defineProps({
   // searchPlaceholder: {
   //   type: String,
   //   default: 'Search by address',
@@ -32,8 +34,25 @@ defineProps({
   },
 });
 
+// apps turn on address suggestions with searchBar.addressSuggestions: true
+const suggestionsOn = $config.searchBar.addressSuggestions === true;
+const { suggestions, dismissSuggestions, hideSuggestions } = useAddressSuggestions(
+  () => MainStore.searchValue,
+  { clientId: $config.gatewayClientId, enabled: suggestionsOn },
+);
+
+// the suggestion highlighted with the arrow keys, -1 for none
+const activeIndex = ref(-1);
+watch([suggestions, () => MainStore.searchValue], () => {
+  activeIndex.value = -1;
+});
+
+const suggestionsId = computed(() => props.inputId + '-suggestions');
+const suggestionId = (index) => props.inputId + '-suggestion-' + index;
+
 const clearSearch = () => {
   if (import.meta.env.VITE_DEBUG) console.log('clearSearch is running');
+  hideSuggestions();
   MainStore.searchValue = '';
 }
 
@@ -99,6 +118,7 @@ const checkboxText = computed(() => {
 
 const handleSubmit = (val) => {
   if (import.meta.env.VITE_DEBUG) console.log('handleSubmit is running, val:', val);
+  hideSuggestions();
   val = val.trim();
   if (!val) return;
   let query;
@@ -113,7 +133,9 @@ const handleSubmit = (val) => {
   if (isNaN(valAsFloat)) {
     if (!$config.searchBar.searchTypes.includes('keyword')) {
       if (import.meta.env.VITE_DEBUG) console.log('cannot search keywords');
-      this.$warning(`Please search an address`, {
+      bulmaToast.toast({
+        message: 'Please search an address',
+        type: 'is-warning',
         duration: 4000,
         closeOnClick: true,
       });
@@ -162,6 +184,38 @@ const handleSubmit = (val) => {
   }
 };
 
+const pickSuggestion = (address) => {
+  dismissSuggestions();
+  MainStore.searchValue = address;
+  handleSubmit(address);
+};
+
+const onKeydown = (event) => {
+  const lastIndex = suggestions.value.length - 1;
+  if (event.key === 'ArrowDown' && lastIndex >= 0) {
+    event.preventDefault();
+    activeIndex.value = Math.min(activeIndex.value + 1, lastIndex);
+  } else if (event.key === 'ArrowUp' && lastIndex >= 0) {
+    event.preventDefault();
+    activeIndex.value = Math.max(activeIndex.value - 1, -1);
+  } else if (event.key === 'Enter') {
+    if (activeIndex.value >= 0) {
+      pickSuggestion(suggestions.value[activeIndex.value]);
+    } else {
+      handleSubmit(MainStore.searchValue);
+    }
+  } else if (event.key === 'Escape') {
+    hideSuggestions();
+  }
+};
+
+// closes the list when focus moves outside the search bar
+const onFocusout = (event) => {
+  if (!event.currentTarget.contains(event.relatedTarget)) {
+    hideSuggestions();
+  }
+};
+
 const holder = computed(() => {
   let value = '';
   if (isMobile.value) {
@@ -179,6 +233,7 @@ const holder = computed(() => {
     id="address-search-holder"
     :class="holder"
     :style="{ top: yPosition, width: holderWidth }"
+    @focusout="onFocusout"
   >
     <div
       class="field has-addons"
@@ -189,18 +244,47 @@ const holder = computed(() => {
         :style="{ width: '100%' }"
       >
         <label
+          :id="inputId + '-label'"
           :for="inputId"
           class="search-label"
         >{{ $t(searchPlaceholder) }}</label>
+        <!-- :value and @input instead of v-model, so suggestions follow each keystroke on Android keyboards -->
         <input
           :id="inputId"
-          v-model="MainStore.searchValue"
+          :value="MainStore.searchValue"
           class="input address-input"
           type="text"
           :placeholder="t(searchPlaceholder)"
-          autocomplete="on"
-          @keydown.enter="handleSubmit(MainStore.searchValue)"
+          :autocomplete="suggestionsOn ? 'off' : 'on'"
+          :role="suggestionsOn ? 'combobox' : undefined"
+          :aria-autocomplete="suggestionsOn ? 'list' : undefined"
+          :aria-expanded="suggestionsOn ? suggestions.length > 0 : undefined"
+          :aria-controls="suggestionsOn ? suggestionsId : undefined"
+          :aria-activedescendant="activeIndex >= 0 ? suggestionId(activeIndex) : undefined"
+          @input="MainStore.searchValue = $event.target.value"
+          @keydown="onKeydown"
         >
+        <ul
+          v-if="suggestions.length"
+          :id="suggestionsId"
+          class="address-suggestions"
+          role="listbox"
+          :aria-labelledby="inputId + '-label'"
+        >
+          <li
+            v-for="(address, index) in suggestions"
+            :id="suggestionId(index)"
+            :key="address"
+            role="option"
+            class="address-suggestion"
+            :class="{ 'is-active': index === activeIndex }"
+            :aria-selected="index === activeIndex"
+            @mousedown.prevent
+            @click="pickSuggestion(address)"
+          >
+            {{ address }}
+          </li>
+        </ul>
       </div>
       <div class="control">
         <button
@@ -267,6 +351,33 @@ const holder = computed(() => {
 
 .address-input:hover {
   border-color: #2176d2;
+}
+
+.address-suggestions {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 20em;
+  overflow-y: auto;
+  background-color: white;
+  border: 2px solid #0f4d90;
+  border-top: none;
+  z-index: 3;
+}
+
+.address-suggestion {
+  padding: 0.5em 0.75em;
+  cursor: pointer;
+}
+
+.address-suggestion:hover,
+.address-suggestion.is-active {
+  background-color: #2176d2;
+  color: white;
 }
 
 .address-clear-button {
