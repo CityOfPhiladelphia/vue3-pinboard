@@ -26,7 +26,8 @@
     "build-watch": "vite build --watch",
     "serve": "vite serve",
     "preview": "vite preview",
-    "lint": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs --fix"
+    "lint": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs --fix",
+    "test": "vitest run"
   },
   "dependencies": {
     "@creativebulma/bulma-tooltip": "^1.2.0",
@@ -84,6 +85,7 @@
     "eslint-plugin-vue": "^10.5.1",
     "sass": "^1.74.1",
     "vite": "^7.1.12",
-    "vite-plugin-vue-devtools": "^8.0.3"
+    "vite-plugin-vue-devtools": "^8.0.3",
+    "vitest": "^3.2.7"
   }
 }
