@@ -361,23 +361,26 @@ const holder = computed(() => {
   margin: 0;
   padding: 0;
   list-style: none;
-  max-height: 20em;
+  max-height: 15rem;
   overflow-y: auto;
   background-color: white;
-  border: 2px solid #0f4d90;
+  border: 1px solid #ccc;
   border-top: none;
+  border-radius: 0 0 4px 4px;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
   z-index: 3;
 }
 
 .address-suggestion {
-  padding: 0.5em 0.75em;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.8rem;
+  color: #000;
   cursor: pointer;
 }
 
 .address-suggestion:hover,
 .address-suggestion.is-active {
-  background-color: #2176d2;
-  color: white;
+  background-color: #f5f5f5;
 }
 
 .address-clear-button {
