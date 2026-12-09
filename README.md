@@ -40,6 +40,18 @@ Create pull request for changes and merge into `main` branch.  run `npm version 
 
 ## Release Notes
 
+### 2.10.1
+
+* address suggestions use smaller text, styled like vue3-atlas
+
+### 2.10.0
+
+* adds optional address suggestions under the address search bar - turn them on with `searchBar.addressSuggestions: true` in the app config
+* suggestions start once the search text looks like an address (a house number, a space, and the start of a street name, e.g. "1234 m"), so keyword and zip code searches don't trigger them
+* suggestions use the app's `gatewayClientId`
+* fixes the "Please search an address" warning in the address search bar, which threw an error instead of showing
+* adds vitest - `npm test` runs the unit tests
+
 ### 2.9.0
 
 * address search uses AIS at `https://api-prod.phila.gov/ais/v1`
