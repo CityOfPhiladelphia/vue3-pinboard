@@ -40,6 +40,10 @@ Create pull request for changes and merge into `main` branch.  run `npm version 
 
 ## Release Notes
 
+### 2.10.2
+
+* zip code shapes load from databridge (`zipcodes_poly`) through the gateway instead of ArcGIS Online, using the app's `gatewayClientId`
+
 ### 2.10.1
 
 * address suggestions use smaller text, styled like vue3-atlas
