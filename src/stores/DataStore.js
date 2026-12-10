@@ -154,17 +154,17 @@ export const useDataStore = defineStore('DataStore', {
     },
     async fillZipcodes() {
       try {
-        let url = 'https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Zipcodes_Poly/FeatureServer/0/query';
-        let params = {
-          where: '1=1',
-          outFields: '*',
-          f: 'geojson',
-          outSR: 4326,
-        };
+        let url = 'https://api-prod.phila.gov/databridge-api/v1/get';
+        let params = { table: 'zipcodes_poly' };
+        // each app passes its own gateway client id in its config
+        const clientId = useConfigStore().config.gatewayClientId;
+        if (clientId) {
+          params.client_id = clientId;
+        }
 
         const response = await axios.get(url, { params });
         if (response.status === 200) {
-          let data = await response.data;
+          let data = response.data.data;
           this.zipcodes = data;
           if (import.meta.env.VITE_DEBUG) console.log('fillZipcodes complete, data:', data);
           return;
